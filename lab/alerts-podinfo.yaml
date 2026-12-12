@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: podinfo-alerts
+  namespace: demo
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: podinfo.rules
+      rules:
+        - alert: PodinfoHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{namespace="demo",status=~"5.."}[2m]))
+              /
+            sum(rate(http_requests_total{namespace="demo"}[2m])) > 0.05
+          for: 5m
+          labels:
+            severity: page
+          annotations:
+            summary: "podinfo 5xx ratio above threshold"
+        - alert: PodinfoTargetDown
+          expr: up{namespace="demo"} == 0
+          for: 2m
+          labels:
+            severity: page
+          annotations:
+            summary: "podinfo is not being scraped or is down"
