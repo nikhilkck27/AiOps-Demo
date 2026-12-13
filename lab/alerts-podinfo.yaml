@@ -26,3 +26,19 @@ spec:
             severity: page
           annotations:
             summary: "podinfo is not being scraped or is down"
+
+        - alert: PodinfoHighLatency
+          expr: |
+            histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="demo"}[2m]))) > 1
+          for: 2m
+          labels:
+            severity: page
+          annotations:
+            summary: "podinfo p99 latency above threshold"        
+        - alert: PodinfoCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="demo"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: page
+          annotations:
+            summary: "podinfo container restarted more than twice in 10 minutes"
