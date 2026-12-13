@@ -29,10 +29,19 @@ def retrieve(query, k=3):
 
 # Your evaluation set: (query, runbook file that should rank first)
 EVAL = [
+    # alert-style wording
     ("podinfo p99 latency above threshold", "docs/runbooks/high-latency.md"),
     ("podinfo container restarted more than twice in 10 minutes", "docs/runbooks/crash-loop.md"),
     ("5xx ratio above threshold", "docs/runbooks/error-rate.md"),
-    # add 7 more of your own: vague human-style ones, and tricky ones
+    # vague, human-style
+    ("pods keep dying", "docs/runbooks/crash-loop.md"),
+    ("users are complaining the app is slow", "docs/runbooks/high-latency.md"),
+    ("the service is throwing errors", "docs/runbooks/error-rate.md"),
+    ("everything times out under load", "docs/runbooks/high-latency.md"),
+    # tricky / overlapping
+    ("some pods are returning 502 errors", "docs/runbooks/error-rate.md"),
+    ("a database query locked the request and it hangs", "docs/runbooks/high-latency.md"),
+    ("requests are failing and the page is slow", "docs/runbooks/error-rate.md"),  # genuinely ambiguous
 ]
 
 if __name__ == "__main__":

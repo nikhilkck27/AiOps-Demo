@@ -2,7 +2,11 @@
 
 Alert: 5xx share of requests above 5% over a 2m window, for 5m. Severity: page.
 
+
 ## Symptoms
+- Alert fires: more than 5% of podinfo requests return 5xx.
+- Callers see HTTP 5xx responses: 500 (internal error), 502 (bad gateway), 503 (service unavailable).
+- Errors may be reported by clients, a load balancer, or an upstream proxy.
 - Alert fires: more than 5% of podinfo requests return 5xx.
 - Callers see HTTP 500 responses.
 
