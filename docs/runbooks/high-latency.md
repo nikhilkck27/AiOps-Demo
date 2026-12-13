@@ -23,18 +23,17 @@ Alert: p99 latency above 1 second over a 2m window, for 2m. Severity: page.
 
 ## Likely causes
 | Cause | How to tell |
-| connection pool echaustion | By the alert type |
+| --- | --- |
+| Connection pool exhaustion | Latency is high on every path at once; app logs show timeouts waiting for a connection; pool usage is at its maximum |
 | CPU throttling (only if a CPU limit is set) | Step 4 throttled share is high; CPU use sits at the limit |
 | A slow dependency | One path is slow; the app waits on a downstream call |
 | Load increase | Request rate is up: `sum(rate(http_requests_total{namespace="demo"}[5m]))` |
 | A slow release | Latency rose right after a deploy |
-| [add a cause you have seen in real on-call work] | |
 
 ## Fix
+- **Connection pool exhaustion:** [what you would do: raise the pool size, fix a leak, add a timeout]
 - **Throttling or load:** raise the CPU limit or add replicas.
-- **Slow dependency:** fix or isolate it, and add a timeout so slow calls cannot pile up.
-- **Slow release:** `helm rollback podinfo <revision> -n demo`.
-- [add the first thing you would check in your own on-call routine]
+...
 
 ## Verify
 - The step 1 query falls back below 1 second.
