@@ -1,4 +1,5 @@
 import json, subprocess, urllib.request
+import gateway   # at the top with your other imports
 from retrieve import retrieve
 import time, datetime
 
@@ -20,6 +21,9 @@ ALERT = {
 }
 
 # --- Tools the agent may call (read-only) ---
+
+def chat_full(messages):
+    return gateway.call("cheap", messages, team="oncall", tools=TOOLS)
 
 def kubectl_get_resources(deployment, namespace):
     out = subprocess.run(
@@ -57,6 +61,29 @@ def kubectl_rollout_restart(deployment, namespace):
         capture_output=True, text=True, timeout=10,
     )
     return out.stdout or out.stderr
+
+def run_eval(alert):
+    hits = retrieve(alert["summary"], k=1)
+    runbook = open(hits[0]["file"]).read()
+    messages = [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": json.dumps(alert) + "\n\nRunbook:\n" + runbook},
+    ]
+    for step in range(5):
+        resp = chat_full(messages)
+        msg = resp["message"]
+        messages.append(msg)
+        calls = msg.get("tool_calls")
+        if not calls:
+            return msg["content"]
+        for call in calls:
+            name = call["function"]["name"]
+            if name in NEEDS_APPROVAL:
+                result = "DENIED (eval mode: no writes)."     # auto-deny, no human prompt
+            else:
+                result = TOOL_FNS[name](**call["function"]["arguments"])
+            messages.append({"role": "tool", "content": result})
+    return None
 
 TOOLS = [
     {
@@ -113,13 +140,6 @@ def chat(messages):
     req = urllib.request.Request(CHAT_URL, json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req))["message"]
-
-def chat_full(messages):
-    body = {"model": MODEL, "stream": False, "messages": messages,
-            "tools": TOOLS, "options": {"temperature": 0.0}}
-    req = urllib.request.Request(CHAT_URL, json.dumps(body).encode(),
-                                 {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(req))
 
 def run(alert=ALERT):
     start = time.time()
@@ -178,6 +198,7 @@ def run(alert=ALERT):
 
     print("FINAL ANSWER:\n", final)
     print("TRACE:", json.dumps(record))
+    print("GATEWAY USAGE:", json.dumps(gateway.usage_report()))
 
 if __name__ == "__main__":
     import sys
